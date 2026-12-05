@@ -20,7 +20,7 @@ internal sealed class InMemoryReservationRepository : IReservationRepository
     };
     public List<Reservation> Events { get; } = [];
 
-    public async Task<IReservationTransaction> BeginReservationTransactionAsync(CancellationToken cancellationToken)
+    public async Task<IReservationTransaction> BeginReservationTransactionAsync(int parkingSpotId, CancellationToken cancellationToken)
     {
         return await Task.FromResult<IReservationTransaction>(new Transaction());
     }
@@ -45,6 +45,11 @@ internal sealed class InMemoryReservationRepository : IReservationRepository
         return await Task.FromResult(Events.Any(r => r.ParkingSpotId == filter.ParkingSpotId && r.Status == ReservationStatus.Created && r.StartTime < filter.End && filter.Start < r.EndTime && !Events.Any(c => c.ReservationId == r.ReservationId && c.Status == ReservationStatus.Cancelled)));
     }
 
+    public Task LockDriverAsync(int userId, CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
     public async Task<bool> HasDriverOverlapInLotAsync(ReservationOverlapFilter filter, CancellationToken cancellationToken)
     {
         return await Task.FromResult(Events.Any(reservation => reservation.UserId == filter.UserId && reservation.ParkingSpotId == Spot.Id && Spot.ParkingLotId == filter.ParkingLotId && reservation.Status == ReservationStatus.Created && reservation.StartTime < filter.End && filter.Start < reservation.EndTime && !Events.Any(cancelled => cancelled.ReservationId == reservation.ReservationId && cancelled.Status == ReservationStatus.Cancelled)));
@@ -55,5 +60,9 @@ internal sealed class InMemoryReservationRepository : IReservationRepository
         Events.Add(r);
 
         return Task.CompletedTask;
+    }
+    public async Task<int> GetMaxReservationMinutesAsync(int parkingSpotId, CancellationToken cancellationToken)
+    {
+        return await Task.FromResult(10080);
     }
 }

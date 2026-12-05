@@ -51,4 +51,28 @@ public class ManagementController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpGet("settings")]
+    public async Task<IActionResult> GetReservationSettings(CancellationToken cancellationToken)
+    {
+        return Ok(await _mediator.Send(new GetReservationSettingsQueryRequest(), cancellationToken));
+    }
+
+    [HttpPut("settings")]
+    public async Task<IActionResult> SetOrganizationLimit(ReservationLimitRequest request, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateReservationLimitCommandRequest { Data = request }, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("lots/{parkingLotId:int}/reservation-limit")]
+    public async Task<IActionResult> SetLotLimit(int parkingLotId, ReservationLimitRequest request, CancellationToken cancellationToken)
+    {
+        await _mediator.Send(new UpdateReservationLimitCommandRequest
+        {
+            ParkingLotId = parkingLotId,
+            Data = request
+        }, cancellationToken);
+        return NoContent();
+    }
 }

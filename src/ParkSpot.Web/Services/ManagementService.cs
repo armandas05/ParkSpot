@@ -1,3 +1,4 @@
+using ParkSpot.Web.Entities.Responses;
 using ParkSpot.Web.Entities.Requests;
 using ParkSpot.Web.Entities.Data;
 using ParkSpot.Web.Exceptions;
@@ -12,15 +13,18 @@ namespace ParkSpot.Web.Services;
 public class ManagementService : IManagementService
 {
     private readonly IParkingRepository _parkingRepository;
+    private readonly ILayoutService _layoutService;
     private readonly TimeProvider _timeProvider;
     private readonly IInputValidator _inputValidator;
 
     public ManagementService(
         IParkingRepository parkingRepository,
+        ILayoutService layoutService,
         TimeProvider timeProvider,
         IInputValidator inputValidator)
     {
         _parkingRepository = parkingRepository;
+        _layoutService = layoutService;
         _timeProvider = timeProvider;
         _inputValidator = inputValidator;
     }
@@ -45,28 +49,7 @@ public class ManagementService : IManagementService
         if (request.Data.Count < 1 || request.Data.Count > 500)
             throw new DomainException("Nurodykite 1–500 vietų kiekį.");
 
-        if (!await _parkingRepository.ParkingLotExistsAsync(request.ParkingLotId, organizationId, cancellationToken))
-            throw new DomainException("Aikštelė nerasta.", 404);
-
-        var existingNumbers = await _parkingRepository.GetSpotNumbersAsync(organizationId, request.ParkingLotId, cancellationToken);
-
-        const string prefix = "A0";
-
-        var lastNumber = existingNumbers.Where(number => number.StartsWith(prefix))
-            .Select(number => int.TryParse(number[prefix.Length..], out var value) ? value : 0)
-            .DefaultIfEmpty(0).Max();
-
-        if (lastNumber > 99999 - request.Data.Count)
-            throw new DomainException("Šioje aikštelėje pasiektas vietų numeracijos limitas.");
-
-        var spotNumbers = Enumerable.Range(lastNumber + 1, request.Data.Count).Select(number => $"{prefix}{number:D2}").ToArray();
-
-        await _parkingRepository.AddSpotsAsync(spotNumbers.Select(n => new ParkingSpot
-        {
-            OrganizationId = organizationId,
-            ParkingLotId = request.ParkingLotId,
-            Number = n
-        }), cancellationToken);
+        await _layoutService.AddSpotsAsync(organizationId, request.ParkingLotId, request.Data.Count, cancellationToken);
     }
 
     public async Task SetAvailabilityAsync(int organizationId, SetAvailabilityCommandRequest request, CancellationToken cancellationToken)
@@ -77,5 +60,21 @@ public class ManagementService : IManagementService
         parkingSpot.IsReservable = request.Data.IsReservable;
 
         await _parkingRepository.UpdateAvailabilityAsync(parkingSpot, cancellationToken);
+    }
+
+    public async Task<GetReservationSettingsQueryResponse> GetReservationSettingsAsync(int organizationId, CancellationToken cancellationToken)
+    {
+        return await _parkingRepository.GetReservationSettingsAsync(organizationId, cancellationToken)
+            ?? throw new DomainException("Organizacija nerasta.", 404);
+    }
+
+    public async Task UpdateReservationLimitAsync(int organizationId, UpdateReservationLimitCommandRequest request, CancellationToken cancellationToken)
+    {
+        var minutes = request.Data.MaxReservationMinutes;
+        if ((!request.ParkingLotId.HasValue && !minutes.HasValue) || minutes < 1 || minutes > 10080)
+            throw new DomainException("Maksimali rezervacijos trukmė turi būti nuo 1 iki 10080 minučių.");
+
+        if (!await _parkingRepository.UpdateReservationLimitAsync(organizationId, request, cancellationToken))
+            throw new DomainException("Organizacija arba aikštelė nerasta.", 404);
     }
 }

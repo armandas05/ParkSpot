@@ -13,10 +13,9 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
-using Microsoft.AspNetCore.Hosting;
+using MySql.Data.MySqlClient;
+using Microsoft.AspNetCore.DataProtection;
 using System.IO;
-using Dapper;
 using ParkSpot.Web.Database;
 using ParkSpot.Web.Services;
 using ParkSpot.Web.Middleware;
@@ -26,27 +25,21 @@ using AuthenticationService = ParkSpot.Web.Services.AuthenticationService;
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true).AddEnvironmentVariables();
 
-SqlMapper.AddTypeHandler(new GuidTypeHandler());
-
-builder.Services.AddScoped<SqliteConnection>(provider =>
+builder.Services.AddScoped<MySqlConnection>(provider =>
 {
-    var configuration = provider.GetRequiredService<IConfiguration>();
-    var environment = provider.GetRequiredService<IWebHostEnvironment>();
-    var databasePath = configuration["Database:Path"] ?? "parkspot.db";
-    var fullPath = Path.GetFullPath(databasePath, environment.ContentRootPath);
+    var connectionString = provider.GetRequiredService<IConfiguration>().GetConnectionString("ParkSpot")
+        ?? throw new InvalidOperationException("Configure ConnectionStrings:ParkSpot (see README).");
 
-    Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-
-    var connectionString = new SqliteConnectionStringBuilder
-    {
-        DataSource = fullPath,
-        ForeignKeys = true,
-        Pooling = false,
-        DefaultTimeout = 30
-    };
-
-    return new SqliteConnection(connectionString.ToString());
+    return new MySqlConnection(connectionString);
 });
+
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName("ParkSpot");
+var keysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(keysPath))
+{
+    Directory.CreateDirectory(keysPath);
+    dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+}
 
 builder.Services.AddScoped<IDatabaseInitializer, DatabaseInitializer>();
 
@@ -55,6 +48,9 @@ builder.Services.AddMediatR(configuration => configuration.RegisterServicesFromA
 builder.Services.AddSingleton(TimeProvider.System);
 
 builder.Services.AddScoped<IDbRepository, DbRepository>();
+builder.Services.AddScoped<ILayoutRepository, LayoutRepository>();
+builder.Services.AddScoped<ILayoutService, LayoutService>();
+builder.Services.AddScoped<ILayoutRules, LayoutRules>();
 builder.Services.AddScoped<IReservationRepository, ReservationRepository>();
 builder.Services.AddScoped<IReservationReadRepository, ReservationReadRepository>();
 builder.Services.AddScoped<IAccountRepository, AccountRepository>();
@@ -101,7 +97,12 @@ await using (var scope = app.Services.CreateAsyncScope())
 }
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
-app.UseDefaultFiles();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path == "/" || context.Request.Path == "/index.html" || context.Request.Path == "/manager.html")
+        context.Request.Path = "/react/index.html";
+    await next();
+});
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();

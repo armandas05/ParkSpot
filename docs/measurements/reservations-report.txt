@@ -1,0 +1,30 @@
+PARKSPOT REZERVACIJŲ PATIKIMUMO IR TRUKMĖS BANDYMAS
+
+Data (UTC): 2026-12-05T14:06:15.2855879Z
+
+Tikslas ir sėkmės kriterijai
+I etape pasirinktas patikimumas: tai pačiai vietai ir laikotarpiui negali būti išsaugotos dvi aktyvios rezervacijos. Dviem konfliktuojančioms užklausoms tikimasi vieno HTTP 201 ir vieno HTTP 409, bazėje – vienos Created eilutės. Skirtingų vairuotojų užklausoms skirtingoms vietoms tikimasi dviejų HTTP 201 ir dviejų eilučių. Tam pačiam vairuotojui skirtingose tos pačios aikštelės vietose tikimasi 201 + 409 ir vienos eilutės.
+Atsako trukmė yra papildomas stebėjimas: iš anksto našumo slenkstis nenustatytas, todėl šiuo bandymu neįrodinėjamas našumo SLA.
+
+Sąlygos
+Docker Linux konteineriai; Ubuntu 24.04.5 LTS; .NET 10.0.15; MySQL 8.4.13; procesui prieinami 8 loginiai procesoriai. Release build. WebApplicationFactory TestServer – HTTP apdorojimas proceso viduje, tikra MySQL atskirame test-db konteineryje. Testų jungtyse Pooling=false, todėl šių laikų negalima tiesiogiai prilyginti įprastai programai su jungčių telkiniu. Testų DB laikoma tmpfs (atmintyje), produkcinė DB – Docker tome. Tai mažos apimties funkcinis konkurentiškumo bandymas, ne apkrovos testas ar MySQL/SQLite palyginimas.
+Testas sukuria unikalią laikiną bazę ir ją baigęs pašalina. Veikianti programos bazė neliečiama. Prieš matavimus vykdomos esamos API patikros, prisijungiama dviem testiniais vairuotojais ir atliekamos 5 papildomos nematuojamos apšilimo rezervacijos.
+Kiekvienam bandymo kartojimui parenkamas naujas būsimas 30 min. laikotarpis. Matuojama Stopwatch nuo POST išsiuntimo iki viso atsakymo perskaitymo. Prisijungimas ir vėlesnė SQL rezultatų patikra į trukmę neįtraukiami. Poros paleidžiamos per bendrą TaskCompletionSource signalą; tai konkuruojančios užklausos, ne garantija, kad abi DB pasiekė identišką milisekundę. Tarp porų laukiama užklausų užbaigimo.
+
+Faktiniai rezultatai
+Pavienės rezervacijos: 30 užklausų; 201=30; 409=0; vidurkis 51.14 ms; mediana 50.79 ms; P95 55.52 ms; min 48.98 ms; max 60.84 ms.
+Du vairuotojai, ta pati vieta: 60 užklausų; 201=30; 409=30; vidurkis 51.00 ms; mediana 51.17 ms; P95 53.14 ms; min 48.85 ms; max 58.93 ms.
+Du vairuotojai, skirtingos vietos: 60 užklausų; 201=60; 409=0; vidurkis 49.40 ms; mediana 49.11 ms; P95 50.29 ms; min 48.44 ms; max 54.64 ms.
+Tas pats vairuotojas, dvi vietos toje pačioje aikštelėje: 60 užklausų; 201=30; 409=30; vidurkis 49.66 ms; mediana 49.52 ms; P95 52.45 ms; min 47.90 ms; max 54.61 ms.
+
+Iš viso: 210 matuojamų užklausų, 150 HTTP 201 ir 60 HTTP 409. Netikėtų statusų nėra. Visi 90 porinių bandymų atitiko ir HTTP, ir DB įrašų skaičiaus kriterijų. Visi 4 xUnit testai praėjo (0 nepraėjusių). Patikimumo tikslas šiomis bandymo sąlygomis pasiektas; tai nėra garantija visoms įmanomoms apkrovoms. P95 – surikiuotos imties ceil(0,95 × N)-asis matavimas. Porinių scenarijų statistika apima abiejų užklausų laikus (sėkmingas ir konfliktines), o ne bendrą poros trukmę.
+
+Pakartojimas
+Paruošti .env pagal README ir paleisti Docker Desktop. Projekto šakniniame aplanke:
+docker compose --profile tests run --build --rm -e PARKSPOT_MEASURE=1 tests --logger "console;verbosity=detailed"
+Rezultatas terminale: PARKSPOT_MEASUREMENTS= eilutė su JSON (suvestinė ir visos užklausos). Be PARKSPOT_MEASURE=1 papildomi matavimai nevykdomi. Testų skaičius išlieka 4.
+
+Failai
+reservations.json – visi šio paleidimo matavimai ir suvestinė.
+run.log – išsaugota paleidimo išvestis.
+../../tests/ParkSpot.Tests/Support/ReservationMeasurements.cs – pakartojamo bandymo kodas.

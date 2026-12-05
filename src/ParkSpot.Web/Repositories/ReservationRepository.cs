@@ -19,19 +19,34 @@ public class ReservationRepository : IReservationRepository
         _repository = repository;
     }
 
-    public async Task<IReservationTransaction> BeginReservationTransactionAsync(CancellationToken cancellationToken)
+    public async Task<IReservationTransaction> BeginReservationTransactionAsync(int parkingSpotId, CancellationToken cancellationToken)
     {
         if (_transaction is not null)
             throw new InvalidOperationException("Reservation transaction is already active.");
 
-        _transaction = await _repository.BeginTransactionAsync(cancellationToken);
+        var transaction = await _repository.BeginTransactionAsync(cancellationToken);
+        _transaction = transaction;
 
-        return new SqlReservationTransaction(_transaction, () => _transaction = null);
+        try
+        {
+            var command = new RawSqlCommand("SELECT Id FROM ParkingSpots WHERE Id = @Id FOR UPDATE;");
+            command.AddParameter("@Id", parkingSpotId);
+
+            await _repository.RawSqlFetchListAsync<int>(command, cancellationToken, _transaction);
+
+            return new SqlReservationTransaction(transaction, () => _transaction = null);
+        }
+        catch
+        {
+            await transaction.DisposeAsync();
+            _transaction = null;
+            throw;
+        }
     }
 
     public Task<ParkingSpot?> FindParkingSpotAsync(int parkingSpotId, CancellationToken cancellationToken)
     {
-        var sql = new RawSqlCommand("SELECT Id, OrganizationId, ParkingLotId, Number, IsReservable FROM ParkingSpots WHERE Id = @ParkingSpotId;");
+        var sql = new RawSqlCommand("SELECT Id, OrganizationId, ParkingLotId, Number, IsReservable FROM ParkingSpots WHERE Id = @ParkingSpotId AND IsDeleted = 0;");
 
         sql.AddParameter("@ParkingSpotId", parkingSpotId);
 
@@ -85,6 +100,17 @@ public class ReservationRepository : IReservationRepository
         return _repository.RawSqlExecuteScalarAsync<bool>(command, cancellationToken, _transaction);
     }
 
+    public async Task LockDriverAsync(int userId, CancellationToken cancellationToken)
+    {
+        if (_transaction is null)
+            throw new InvalidOperationException("A reservation transaction is required.");
+
+        var command = new RawSqlCommand("SELECT Id FROM Users WHERE Id = @Id FOR UPDATE;");
+        command.AddParameter("@Id", userId);
+
+        await _repository.RawSqlFetchListAsync<int>(command, cancellationToken, _transaction);
+    }
+
     public Task<bool> HasDriverOverlapInLotAsync(ReservationOverlapFilter filter, CancellationToken cancellationToken)
     {
         var command = new RawSqlCommand("""
@@ -118,7 +144,7 @@ public class ReservationRepository : IReservationRepository
             VALUES
                 (@ReservationId, @OrganizationId, @ParkingSpotId, @UserId, @StartTime, @EndTime,
                  @Status, @CreatedAt, @CancelledByUserId, @CancelledByManagerId);
-            SELECT last_insert_rowid();
+            SELECT LAST_INSERT_ID();
             """);
 
         command.AddParameter("@ReservationId", reservation.ReservationId.ToString());
@@ -133,5 +159,19 @@ public class ReservationRepository : IReservationRepository
         command.AddParameter("@CancelledByManagerId", reservation.CancelledByManagerId);
 
         reservation.Id = await _repository.RawSqlFetchRequiredSingleAsync<long>(command, cancellationToken, _transaction);
+    }
+
+    public async Task<int> GetMaxReservationMinutesAsync(int parkingSpotId, CancellationToken cancellationToken)
+    {
+        var sql = new RawSqlCommand("""
+            SELECT COALESCE(l.MaxReservationMinutes, o.MaxReservationMinutes)
+            FROM ParkingSpots s
+            JOIN ParkingLots l ON l.Id = s.ParkingLotId AND l.OrganizationId = s.OrganizationId
+            JOIN Organizations o ON o.Id = l.OrganizationId
+            WHERE s.Id = @ParkingSpotId;
+            """);
+        sql.AddParameter("@ParkingSpotId", parkingSpotId);
+
+        return await _repository.RawSqlFetchRequiredSingleAsync<int>(sql, cancellationToken, _transaction);
     }
 }

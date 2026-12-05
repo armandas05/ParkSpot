@@ -1,3 +1,5 @@
+using ParkSpot.Web.Entities.Responses;
+using ParkSpot.Web.Entities.Requests;
 using ParkSpot.Web.Entities.Data;
 using ParkSpot.Web.Models;
 using System;
@@ -12,8 +14,8 @@ public interface IParkingRepository
     Task<bool> ParkingLotExistsAsync(int parkingLotId, int? organizationId, CancellationToken cancellationToken);
     Task<PageResult<ParkingSpotRow>> GetSpotsAsync(ParkingSpotFilter filter, CancellationToken cancellationToken);
     Task AddLotAsync(ParkingLot parkingLot, CancellationToken cancellationToken);
-    Task<IReadOnlyList<string>> GetSpotNumbersAsync(int organizationId, int parkingLotId, CancellationToken cancellationToken);
-    Task AddSpotsAsync(IEnumerable<ParkingSpot> spots, CancellationToken cancellationToken);
     Task<ParkingSpot?> FindSpotForOrganizationAsync(int parkingSpotId, int organizationId, CancellationToken cancellationToken);
     Task UpdateAvailabilityAsync(ParkingSpot parkingSpot, CancellationToken cancellationToken);
+    Task<GetReservationSettingsQueryResponse?> GetReservationSettingsAsync(int organizationId, CancellationToken cancellationToken);
+    Task<bool> UpdateReservationLimitAsync(int organizationId, UpdateReservationLimitCommandRequest request, CancellationToken cancellationToken);
 }

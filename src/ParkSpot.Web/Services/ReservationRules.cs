@@ -13,4 +13,10 @@ public class ReservationRules : IReservationRules
         if (start < now)
             throw new DomainException("Rezervuoti praeityje negalima.");
     }
+
+    public void ValidateMaximumDuration(DateTime start, DateTime end, int maxReservationMinutes)
+    {
+        if (end - start > TimeSpan.FromMinutes(maxReservationMinutes))
+            throw new DomainException($"Šioje aikštelėje maksimali rezervacijos trukmė yra {maxReservationMinutes} min.", 409);
+    }
 }

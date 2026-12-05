@@ -1,0 +1,111 @@
+ Container parkspot-test-db-1 Running 
+ Image parkspot-tests Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 596B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.14kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for mcr.microsoft.com/dotnet/sdk:10.0
+#3 DONE 0.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 219B done
+#4 DONE 0.0s
+
+#5 [build  1/10] FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff
+#5 resolve mcr.microsoft.com/dotnet/sdk:10.0@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 35.88kB 0.0s done
+#6 DONE 0.0s
+
+#7 [build  7/10] COPY Database/ Database/
+#7 CACHED
+
+#8 [build  3/10] COPY src/ParkSpot.Web/ParkSpot.Web.csproj src/ParkSpot.Web/
+#8 CACHED
+
+#9 [build  5/10] COPY ParkSpot.slnx ./
+#9 CACHED
+
+#10 [build  2/10] WORKDIR /source
+#10 CACHED
+
+#11 [build  4/10] COPY tests/ParkSpot.Tests/ParkSpot.Tests.csproj tests/ParkSpot.Tests/
+#11 CACHED
+
+#12 [build  6/10] RUN dotnet restore ParkSpot.slnx
+#12 CACHED
+
+#13 [build  8/10] COPY src/ src/
+#13 CACHED
+
+#14 [build  9/10] COPY tests/ tests/
+#14 DONE 0.0s
+
+#15 [build 10/10] RUN dotnet build ParkSpot.slnx -c Release --no-restore
+#15 3.820   ParkSpot.Web -> /source/src/ParkSpot.Web/bin/Release/net10.0/ParkSpot.Web.dll
+#15 4.675   ParkSpot.Tests -> /source/tests/ParkSpot.Tests/bin/Release/net10.0/ParkSpot.Tests.dll
+#15 4.752 
+#15 4.752 Build succeeded.
+#15 4.752     0 Warning(s)
+#15 4.752     0 Error(s)
+#15 4.753 
+#15 4.753 Time Elapsed 00:00:04.36
+#15 DONE 4.8s
+
+#16 exporting to image
+#16 exporting layers
+#16 exporting layers 1.3s done
+#16 exporting manifest sha256:9e635eb6847616ea447d0c2e8d38269eec8b7bd8231c230a96c59efd78af1ced done
+#16 exporting config sha256:21a08479fd76895d51a3dd45045e824829fcf2c6e969f2a81791cf7590ed3ad4 done
+#16 exporting attestation manifest sha256:dbae189ee8bb9a75dffba91fa714953338efc731dd3acfeb6a6b74801a79a457 0.0s done
+#16 exporting manifest list sha256:3b74a7508a7fce5d0ea82e9dd3fe08eae6ab25543f53be48d0d5009273de97fd done
+#16 naming to docker.io/library/parkspot-tests:latest done
+#16 unpacking to docker.io/library/parkspot-tests:latest
+#16 unpacking to docker.io/library/parkspot-tests:latest 0.3s done
+#16 DONE 1.7s
+
+#17 resolving provenance for metadata file
+#17 DONE 0.0s
+ Image parkspot-tests Built 
+ Container parkspot-test-db-1 Waiting 
+ Container parkspot-test-db-1 Healthy 
+ Container parkspot-tests-run-5aebfcf9bc7c Creating 
+ Container parkspot-tests-run-5aebfcf9bc7c Created 
+Test run for /source/tests/ParkSpot.Tests/bin/Release/net10.0/ParkSpot.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+/source/tests/ParkSpot.Tests/bin/Release/net10.0/ParkSpot.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.07]   Discovering: ParkSpot.Tests
+[xUnit.net 00:00:00.11]   Discovered:  ParkSpot.Tests
+[xUnit.net 00:00:00.12]   Starting:    ParkSpot.Tests
+warn: Microsoft.AspNetCore.DataProtection.Repositories.FileSystemXmlRepository[60]
+      Storing keys in a directory '/root/.aspnet/DataProtection-Keys' that may not be persisted outside of the container. Protected data will be unavailable when container is destroyed. For more information go to https://aka.ms/aspnet/dataprotectionwarning
+warn: Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager[35]
+      No XML encryptor configured. Key {053da199-9273-449c-9db1-6b68436947f6} may be persisted to storage in unencrypted form.
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://*:8080
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /source/src/ParkSpot.Web
+  Passed ParkSpot.Tests.ReservationTests.Free_spot_creates_exact_requested_reservation [15 ms]
+  Passed ParkSpot.Tests.ReservationTests.Invalid_duration_is_rejected [2 ms]
+  Passed ParkSpot.Tests.ReservationTests.Overlapping_reservation_is_rejected_without_another_row [2 ms]
+PARKSPOT_MEASUREMENTS={"utc":"2026-12-05T14:06:15.2855879Z","runtime":".NET 10.0.15","os":"Ubuntu 24.04.5 LTS","processors":8,"mysql":"8.4.13","warmupRequests":5,"roundsPerScenario":30,"transport":"WebApplicationFactory TestServer (in-process HTTP), real MySQL in Docker; no browser/network latency","summary":[{"scenario":"sequential","requests":30,"meanMs":51.14097999999999,"medianMs":50.7889,"p95Ms":55.5159,"minMs":48.9792,"maxMs":60.8405},{"scenario":"same_spot","requests":60,"meanMs":50.99675666666665,"medianMs":51.17065,"p95Ms":53.1366,"minMs":48.8522,"maxMs":58.9294},{"scenario":"different_spots","requests":60,"meanMs":49.40095833333335,"medianMs":49.112449999999995,"p95Ms":50.2881,"minMs":48.4384,"maxMs":54.6417},{"scenario":"same_driver","requests":60,"meanMs":49.66471666666666,"medianMs":49.521249999999995,"p95Ms":52.455,"minMs":47.8967,"maxMs":54.613}],"samples":[{"scenario":"sequential","round":1,"status":201,"ms":51.9139},{"scenario":"sequential","round":2,"status":201,"ms":51.4583},{"scenario":"sequential","round":3,"status":201,"ms":51.606},{"scenario":"sequential","round":4,"status":201,"ms":51.5838},{"scenario":"sequential","round":5,"status":201,"ms":52.048},{"scenario":"sequential","round":6,"status":201,"ms":51.3629},{"scenario":"sequential","round":7,"status":201,"ms":51.458},{"scenario":"sequential","round":8,"status":201,"ms":51.8137},{"scenario":"sequential","round":9,"status":201,"ms":51.1858},{"scenario":"sequential","round":10,"status":201,"ms":51.8938},{"scenario":"sequential","round":11,"status":201,"ms":50.7998},{"scenario":"sequential","round":12,"status":201,"ms":51.2724},{"scenario":"sequential","round":13,"status":201,"ms":60.8405},{"scenario":"sequential","round":14,"status":201,"ms":51.5546},{"scenario":"sequential","round":15,"status":201,"ms":50.778},{"scenario":"sequential","round":16,"status":201,"ms":50.0286},{"scenario":"sequential","round":17,"status":201,"ms":55.5159},{"scenario":"sequential","round":18,"status":201,"ms":50.563},{"scenario":"sequential","round":19,"status":201,"ms":49.6715},{"scenario":"sequential","round":20,"status":201,"ms":50.3334},{"scenario":"sequential","round":21,"status":201,"ms":49.6722},{"scenario":"sequential","round":22,"status":201,"ms":50.2552},{"scenario":"sequential","round":23,"status":201,"ms":49.6801},{"scenario":"sequential","round":24,"status":201,"ms":49.5316},{"scenario":"sequential","round":25,"status":201,"ms":49.9575},{"scenario":"sequential","round":26,"status":201,"ms":49.7801},{"scenario":"sequential","round":27,"status":201,"ms":49.7054},{"scenario":"sequential","round":28,"status":201,"ms":49.8431},{"scenario":"sequential","round":29,"status":201,"ms":48.9792},{"scenario":"sequential","round":30,"status":201,"ms":49.1431},{"scenario":"same_spot","round":1,"status":201,"ms":49.8974},{"scenario":"same_spot","round":1,"status":409,"ms":52.1767},{"scenario":"same_spot","round":2,"status":201,"ms":50.0918},{"scenario":"same_spot","round":2,"status":409,"ms":52.507},{"scenario":"same_spot","round":3,"status":201,"ms":49.1458},{"scenario":"same_spot","round":3,"status":409,"ms":51.4206},{"scenario":"same_spot","round":4,"status":201,"ms":48.9426},{"scenario":"same_spot","round":4,"status":409,"ms":51.1717},{"scenario":"same_spot","round":5,"status":201,"ms":49.1089},{"scenario":"same_spot","round":5,"status":409,"ms":51.3244},{"scenario":"same_spot","round":6,"status":409,"ms":51.5613},{"scenario":"same_spot","round":6,"status":201,"ms":49.1935},{"scenario":"same_spot","round":7,"status":201,"ms":50.7782},{"scenario":"same_spot","round":7,"status":409,"ms":53.1555},{"scenario":"same_spot","round":8,"status":409,"ms":52.71},{"scenario":"same_spot","round":8,"status":201,"ms":50.378},{"scenario":"same_spot","round":9,"status":409,"ms":53.3098},{"scenario":"same_spot","round":9,"status":201,"ms":50.7073},{"scenario":"same_spot","round":10,"status":409,"ms":52.8251},{"scenario":"same_spot","round":10,"status":201,"ms":50.2839},{"scenario":"same_spot","round":11,"status":409,"ms":51.9518},{"scenario":"same_spot","round":11,"status":201,"ms":49.934},{"scenario":"same_spot","round":12,"status":201,"ms":50.787},{"scenario":"same_spot","round":12,"status":409,"ms":53.1366},{"scenario":"same_spot","round":13,"status":201,"ms":49.9959},{"scenario":"same_spot","round":13,"status":409,"ms":52.3285},{"scenario":"same_spot","round":14,"status":409,"ms":51.5643},{"scenario":"same_spot","round":14,"status":201,"ms":49.4114},{"scenario":"same_spot","round":15,"status":409,"ms":51.2491},{"scenario":"same_spot","round":15,"status":201,"ms":49.155},{"scenario":"same_spot","round":16,"status":201,"ms":50.2625},{"scenario":"same_spot","round":16,"status":409,"ms":52.7356},{"scenario":"same_spot","round":17,"status":201,"ms":49.4429},{"scenario":"same_spot","round":17,"status":409,"ms":51.9528},{"scenario":"same_spot","round":18,"status":409,"ms":51.1696},{"scenario":"same_spot","round":18,"status":201,"ms":48.9389},{"scenario":"same_spot","round":19,"status":409,"ms":51.235},{"scenario":"same_spot","round":19,"status":201,"ms":48.8522},{"scenario":"same_spot","round":20,"status":201,"ms":50.4241},{"scenario":"same_spot","round":20,"status":409,"ms":52.7917},{"scenario":"same_spot","round":21,"status":201,"ms":51.8558},{"scenario":"same_spot","round":21,"status":409,"ms":52.3388},{"scenario":"same_spot","round":22,"status":409,"ms":51.2549},{"scenario":"same_spot","round":22,"status":201,"ms":49.1971},{"scenario":"same_spot","round":23,"status":201,"ms":49.2581},{"scenario":"same_spot","round":23,"status":409,"ms":51.6707},{"scenario":"same_spot","round":24,"status":409,"ms":52.1926},{"scenario":"same_spot","round":24,"status":201,"ms":50.0722},{"scenario":"same_spot","round":25,"status":409,"ms":58.9294},{"scenario":"same_spot","round":25,"status":201,"ms":49.7653},{"scenario":"same_spot","round":26,"status":201,"ms":49.1617},{"scenario":"same_spot","round":26,"status":409,"ms":51.2558},{"scenario":"same_spot","round":27,"status":201,"ms":49.2675},{"scenario":"same_spot","round":27,"status":409,"ms":51.3028},{"scenario":"same_spot","round":28,"status":409,"ms":51.5373},{"scenario":"same_spot","round":28,"status":201,"ms":49.3022},{"scenario":"same_spot","round":29,"status":201,"ms":49.1403},{"scenario":"same_spot","round":29,"status":409,"ms":51.3062},{"scenario":"same_spot","round":30,"status":409,"ms":52.3896},{"scenario":"same_spot","round":30,"status":201,"ms":50.5987},{"scenario":"different_spots","round":1,"status":201,"ms":49.3135},{"scenario":"different_spots","round":1,"status":201,"ms":49.8375},{"scenario":"different_spots","round":2,"status":201,"ms":49.7274},{"scenario":"different_spots","round":2,"status":201,"ms":48.8462},{"scenario":"different_spots","round":3,"status":201,"ms":49.8962},{"scenario":"different_spots","round":3,"status":201,"ms":49.8188},{"scenario":"different_spots","round":4,"status":201,"ms":49.7626},{"scenario":"different_spots","round":4,"status":201,"ms":48.8206},{"scenario":"different_spots","round":5,"status":201,"ms":49.7377},{"scenario":"different_spots","round":5,"status":201,"ms":49.5947},{"scenario":"different_spots","round":6,"status":201,"ms":48.559},{"scenario":"different_spots","round":6,"status":201,"ms":48.7037},{"scenario":"different_spots","round":7,"status":201,"ms":48.8039},{"scenario":"different_spots","round":7,"status":201,"ms":49.096},{"scenario":"different_spots","round":8,"status":201,"ms":49.4794},{"scenario":"different_spots","round":8,"status":201,"ms":49.4746},{"scenario":"different_spots","round":9,"status":201,"ms":49.0766},{"scenario":"different_spots","round":9,"status":201,"ms":50.1762},{"scenario":"different_spots","round":10,"status":201,"ms":49.0126},{"scenario":"different_spots","round":10,"status":201,"ms":49.0768},{"scenario":"different_spots","round":11,"status":201,"ms":49.2127},{"scenario":"different_spots","round":11,"status":201,"ms":49.2068},{"scenario":"different_spots","round":12,"status":201,"ms":49.6657},{"scenario":"different_spots","round":12,"status":201,"ms":49.7332},{"scenario":"different_spots","round":13,"status":201,"ms":48.9399},{"scenario":"different_spots","round":13,"status":201,"ms":48.7968},{"scenario":"different_spots","round":14,"status":201,"ms":49.8163},{"scenario":"different_spots","round":14,"status":201,"ms":48.7337},{"scenario":"different_spots","round":15,"status":201,"ms":48.9857},{"scenario":"different_spots","round":15,"status":201,"ms":48.9269},{"scenario":"different_spots","round":16,"status":201,"ms":49.967},{"scenario":"different_spots","round":16,"status":201,"ms":49.9858},{"scenario":"different_spots","round":17,"status":201,"ms":50.2881},{"scenario":"different_spots","round":17,"status":201,"ms":49.9379},{"scenario":"different_spots","round":18,"status":201,"ms":50.2108},{"scenario":"different_spots","round":18,"status":201,"ms":50.347},{"scenario":"different_spots","round":19,"status":201,"ms":54.6417},{"scenario":"different_spots","round":19,"status":201,"ms":53.2589},{"scenario":"different_spots","round":20,"status":201,"ms":48.6494},{"scenario":"different_spots","round":20,"status":201,"ms":48.7156},{"scenario":"different_spots","round":21,"status":201,"ms":49.1289},{"scenario":"different_spots","round":21,"status":201,"ms":48.7027},{"scenario":"different_spots","round":22,"status":201,"ms":48.901},{"scenario":"different_spots","round":22,"status":201,"ms":49.6463},{"scenario":"different_spots","round":23,"status":201,"ms":48.5629},{"scenario":"different_spots","round":23,"status":201,"ms":48.5472},{"scenario":"different_spots","round":24,"status":201,"ms":48.8576},{"scenario":"different_spots","round":24,"status":201,"ms":49.5552},{"scenario":"different_spots","round":25,"status":201,"ms":49.4022},{"scenario":"different_spots","round":25,"status":201,"ms":48.6763},{"scenario":"different_spots","round":26,"status":201,"ms":49.4789},{"scenario":"different_spots","round":26,"status":201,"ms":49.5368},{"scenario":"different_spots","round":27,"status":201,"ms":49.0044},{"scenario":"different_spots","round":27,"status":201,"ms":48.7563},{"scenario":"different_spots","round":28,"status":201,"ms":48.813},{"scenario":"different_spots","round":28,"status":201,"ms":48.7993},{"scenario":"different_spots","round":29,"status":201,"ms":48.6139},{"scenario":"different_spots","round":29,"status":201,"ms":49.0112},{"scenario":"different_spots","round":30,"status":201,"ms":48.7911},{"scenario":"different_spots","round":30,"status":201,"ms":48.4384},{"scenario":"same_driver","round":1,"status":201,"ms":48.6759},{"scenario":"same_driver","round":1,"status":409,"ms":49.8299},{"scenario":"same_driver","round":2,"status":409,"ms":50.5035},{"scenario":"same_driver","round":2,"status":201,"ms":49.2032},{"scenario":"same_driver","round":3,"status":201,"ms":48.7061},{"scenario":"same_driver","round":3,"status":409,"ms":49.7913},{"scenario":"same_driver","round":4,"status":201,"ms":53.2759},{"scenario":"same_driver","round":4,"status":409,"ms":54.613},{"scenario":"same_driver","round":5,"status":201,"ms":48.6149},{"scenario":"same_driver","round":5,"status":409,"ms":49.6639},{"scenario":"same_driver","round":6,"status":201,"ms":49.0653},{"scenario":"same_driver","round":6,"status":409,"ms":50.0541},{"scenario":"same_driver","round":7,"status":201,"ms":48.6921},{"scenario":"same_driver","round":7,"status":409,"ms":49.7096},{"scenario":"same_driver","round":8,"status":201,"ms":48.6047},{"scenario":"same_driver","round":8,"status":409,"ms":49.6231},{"scenario":"same_driver","round":9,"status":201,"ms":48.4606},{"scenario":"same_driver","round":9,"status":409,"ms":49.5888},{"scenario":"same_driver","round":10,"status":409,"ms":48.8753},{"scenario":"same_driver","round":10,"status":201,"ms":47.8967},{"scenario":"same_driver","round":11,"status":201,"ms":49.2037},{"scenario":"same_driver","round":11,"status":409,"ms":50.2707},{"scenario":"same_driver","round":12,"status":201,"ms":48.5397},{"scenario":"same_driver","round":12,"status":409,"ms":49.5132},{"scenario":"same_driver","round":13,"status":409,"ms":49.556},{"scenario":"same_driver","round":13,"status":201,"ms":48.5875},{"scenario":"same_driver","round":14,"status":409,"ms":49.5576},{"scenario":"same_driver","round":14,"status":201,"ms":48.3991},{"scenario":"same_driver","round":15,"status":409,"ms":49.5888},{"scenario":"same_driver","round":15,"status":201,"ms":48.551},{"scenario":"same_driver","round":16,"status":409,"ms":49.6718},{"scenario":"same_driver","round":16,"status":201,"ms":48.6548},{"scenario":"same_driver","round":17,"status":409,"ms":49.6205},{"scenario":"same_driver","round":17,"status":201,"ms":48.8598},{"scenario":"same_driver","round":18,"status":409,"ms":49.8344},{"scenario":"same_driver","round":18,"status":201,"ms":48.6925},{"scenario":"same_driver","round":19,"status":201,"ms":52.455},{"scenario":"same_driver","round":19,"status":409,"ms":53.6533},{"scenario":"same_driver","round":20,"status":201,"ms":48.9219},{"scenario":"same_driver","round":20,"status":409,"ms":49.785},{"scenario":"same_driver","round":21,"status":201,"ms":49.1431},{"scenario":"same_driver","round":21,"status":409,"ms":50.2877},{"scenario":"same_driver","round":22,"status":409,"ms":49.1928},{"scenario":"same_driver","round":22,"status":201,"ms":48.3234},{"scenario":"same_driver","round":23,"status":201,"ms":49.3742},{"scenario":"same_driver","round":23,"status":409,"ms":50.5065},{"scenario":"same_driver","round":24,"status":409,"ms":50.7315},{"scenario":"same_driver","round":24,"status":201,"ms":49.5293},{"scenario":"same_driver","round":25,"status":201,"ms":49.4678},{"scenario":"same_driver","round":25,"status":409,"ms":50.6527},{"scenario":"same_driver","round":26,"status":409,"ms":49.9176},{"scenario":"same_driver","round":26,"status":201,"ms":48.5885},{"scenario":"same_driver","round":27,"status":409,"ms":50.2727},{"scenario":"same_driver","round":27,"status":201,"ms":48.9563},{"scenario":"same_driver","round":28,"status":409,"ms":50.4596},{"scenario":"same_driver","round":28,"status":201,"ms":49.1115},{"scenario":"same_driver","round":29,"status":201,"ms":49.1576},{"scenario":"same_driver","round":29,"status":409,"ms":50.4266},{"scenario":"same_driver","round":30,"status":201,"ms":49.5019},{"scenario":"same_driver","round":30,"status":409,"ms":50.9175}]}
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[xUnit.net 00:00:16.41]   Finished:    ParkSpot.Tests
+  Passed ParkSpot.Tests.ApiTests.Organization_isolation_blocks_read_cancel_and_spot_changes [15 s]
+
+Test Run Successful.
+Total tests: 4
+     Passed: 4
+ Total time: 16.8085 Seconds

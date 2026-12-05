@@ -8,4 +8,5 @@ public class ParkingLot
     public string Name { get; set; } = "";
     public string Address { get; set; } = "";
     public DateTime CreatedAt { get; set; }
+    public int? MaxReservationMinutes { get; set; }
 }

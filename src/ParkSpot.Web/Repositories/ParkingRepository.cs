@@ -1,3 +1,5 @@
+using ParkSpot.Web.Entities.Responses;
+using ParkSpot.Web.Entities.Requests;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -21,9 +23,16 @@ public class ParkingRepository : IParkingRepository
     public Task<IReadOnlyList<ParkingLotRow>> GetLotsAsync(Actor actor, CancellationToken cancellationToken)
     {
         var sql = new RawSqlCommand("""
-            SELECT Id, Name, Address, OrganizationId FROM ParkingLots
-            WHERE @IsManager = 0 OR OrganizationId = @OrganizationId
-            ORDER BY Name, Id;
+            SELECT l.Id, l.Name, l.Address, l.OrganizationId, l.MaxReservationMinutes,
+                   COALESCE(l.MaxReservationMinutes, o.MaxReservationMinutes) AS EffectiveMaxReservationMinutes,
+                   (SELECT COUNT(*) FROM ParkingSpots s WHERE s.ParkingLotId = l.Id AND s.IsDeleted = 0) AS TotalSpots,
+                   (SELECT COUNT(*) FROM ParkingSpots s WHERE s.ParkingLotId = l.Id AND s.IsDeleted = 0 AND s.IsReservable = 1
+                    AND NOT EXISTS (SELECT 1 FROM Reservations r WHERE r.ParkingSpotId = s.Id AND r.Status = 'Created'
+                        AND r.StartTime <= UTC_TIMESTAMP(6) AND r.EndTime > UTC_TIMESTAMP(6)
+                        AND NOT EXISTS(SELECT 1 FROM Reservations c WHERE c.ReservationId = r.ReservationId AND c.Status = 'Cancelled'))) AS AvailableSpots
+            FROM ParkingLots l JOIN Organizations o ON o.Id = l.OrganizationId
+            WHERE @IsManager = 0 OR l.OrganizationId = @OrganizationId
+            ORDER BY l.Name, l.Id;
             """);
 
         sql.AddParameter("@IsManager", actor.IsManager);
@@ -59,8 +68,8 @@ public class ParkingRepository : IParkingRepository
                              WHERE c.ReservationId = r.ReservationId AND c.Status = 'Cancelled')
                    )) AS IsAvailable
             FROM ParkingSpots s
-            WHERE s.ParkingLotId = @ParkingLotId
-              AND (@Search = '' OR instr(s.Number, @Search) > 0)
+            WHERE s.ParkingLotId = @ParkingLotId AND s.IsDeleted = 0
+              AND (@Search = '' OR LOCATE(@Search, s.Number) > 0)
             """;
 
         var filteredSql = " FROM (" + availabilitySql + ") available WHERE @OnlyAvailable = 0 OR IsAvailable = 1";
@@ -96,7 +105,7 @@ public class ParkingRepository : IParkingRepository
         var sql = new RawSqlCommand("""
             INSERT INTO ParkingLots (OrganizationId, Name, Address, CreatedAt)
             VALUES (@OrganizationId, @Name, @Address, @CreatedAt);
-            SELECT last_insert_rowid();
+            SELECT LAST_INSERT_ID();
             """);
 
         sql.AddParameter("@OrganizationId", parkingLot.OrganizationId);
@@ -107,46 +116,11 @@ public class ParkingRepository : IParkingRepository
         parkingLot.Id = await _repository.RawSqlFetchRequiredSingleAsync<int>(sql, cancellationToken);
     }
 
-    public Task<IReadOnlyList<string>> GetSpotNumbersAsync(int organizationId, int parkingLotId, CancellationToken cancellationToken)
-    {
-        var sql = new RawSqlCommand("""
-            SELECT Number FROM ParkingSpots
-            WHERE OrganizationId = @OrganizationId AND ParkingLotId = @ParkingLotId;
-            """);
-
-        sql.AddParameter("@OrganizationId", organizationId);
-        sql.AddParameter("@ParkingLotId", parkingLotId);
-
-        return _repository.RawSqlFetchListAsync<string>(sql, cancellationToken);
-    }
-
-    public async Task AddSpotsAsync(IEnumerable<ParkingSpot> spots, CancellationToken cancellationToken)
-    {
-        await using var transaction = await _repository.BeginTransactionAsync(cancellationToken);
-
-        foreach (var spot in spots)
-        {
-            var sql = new RawSqlCommand("""
-                INSERT INTO ParkingSpots (OrganizationId, ParkingLotId, Number, IsReservable)
-                VALUES (@OrganizationId, @ParkingLotId, @Number, @IsReservable);
-                """);
-
-            sql.AddParameter("@OrganizationId", spot.OrganizationId);
-            sql.AddParameter("@ParkingLotId", spot.ParkingLotId);
-            sql.AddParameter("@Number", spot.Number);
-            sql.AddParameter("@IsReservable", spot.IsReservable);
-
-            await _repository.RawSqlExecuteAsync(sql, cancellationToken, transaction);
-        }
-
-        await transaction.CommitAsync(cancellationToken);
-    }
-
     public Task<ParkingSpot?> FindSpotForOrganizationAsync(int parkingSpotId, int organizationId, CancellationToken cancellationToken)
     {
         var sql = new RawSqlCommand("""
             SELECT Id, OrganizationId, ParkingLotId, Number, IsReservable FROM ParkingSpots
-            WHERE Id = @ParkingSpotId AND OrganizationId = @OrganizationId;
+            WHERE Id = @ParkingSpotId AND OrganizationId = @OrganizationId AND IsDeleted = 0;
             """);
 
         sql.AddParameter("@ParkingSpotId", parkingSpotId);
@@ -157,15 +131,47 @@ public class ParkingRepository : IParkingRepository
 
     public async Task UpdateAvailabilityAsync(ParkingSpot parkingSpot, CancellationToken cancellationToken)
     {
-        var sql = new RawSqlCommand("""
-            UPDATE ParkingSpots SET IsReservable = @IsReservable
-            WHERE Id = @Id AND OrganizationId = @OrganizationId;
-            """);
+        await using var transaction = await _repository.BeginTransactionAsync(cancellationToken);
+
+        var lockLot = new RawSqlCommand("SELECT Id FROM ParkingLots WHERE Id = @Id AND OrganizationId = @OrganizationId FOR UPDATE;");
+
+        lockLot.AddParameter("@Id", parkingSpot.ParkingLotId);
+        lockLot.AddParameter("@OrganizationId", parkingSpot.OrganizationId);
+
+        await _repository.RawSqlFetchRequiredSingleAsync<int>(lockLot, cancellationToken, transaction);
+
+        var sql = new RawSqlCommand("UPDATE ParkingSpots SET IsReservable = @IsReservable WHERE Id = @Id AND OrganizationId = @OrganizationId AND IsDeleted = 0;");
 
         sql.AddParameter("@Id", parkingSpot.Id);
         sql.AddParameter("@OrganizationId", parkingSpot.OrganizationId);
         sql.AddParameter("@IsReservable", parkingSpot.IsReservable);
 
-        await _repository.RawSqlExecuteAsync(sql, cancellationToken);
+        await _repository.RawSqlExecuteAsync(sql, cancellationToken, transaction);
+
+        var version = new RawSqlCommand("UPDATE ParkingLots SET LayoutVersion = LayoutVersion + 1 WHERE Id = @Id;");
+        version.AddParameter("@Id", parkingSpot.ParkingLotId);
+
+        await _repository.RawSqlExecuteAsync(version, cancellationToken, transaction);
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    public async Task<GetReservationSettingsQueryResponse?> GetReservationSettingsAsync(int organizationId, CancellationToken cancellationToken)
+    {
+        var sql = new RawSqlCommand("SELECT MaxReservationMinutes FROM Organizations WHERE Id = @OrganizationId;");
+        sql.AddParameter("@OrganizationId", organizationId);
+        return await _repository.RawSqlFetchSingleAsync<GetReservationSettingsQueryResponse>(sql, cancellationToken);
+    }
+
+    public async Task<bool> UpdateReservationLimitAsync(int organizationId, UpdateReservationLimitCommandRequest request, CancellationToken cancellationToken)
+    {
+        var sql = request.ParkingLotId.HasValue
+            ? new RawSqlCommand("UPDATE ParkingLots SET MaxReservationMinutes = @Minutes WHERE Id = @ParkingLotId AND OrganizationId = @OrganizationId;")
+            : new RawSqlCommand("UPDATE Organizations SET MaxReservationMinutes = @Minutes WHERE Id = @OrganizationId;");
+
+        sql.AddParameter("@Minutes", request.Data.MaxReservationMinutes);
+        sql.AddParameter("@OrganizationId", organizationId);
+        sql.AddParameter("@ParkingLotId", request.ParkingLotId);
+
+        return await _repository.RawSqlExecuteAsync(sql, cancellationToken) > 0;
     }
 }

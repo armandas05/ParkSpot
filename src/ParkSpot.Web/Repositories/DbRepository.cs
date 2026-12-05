@@ -5,16 +5,16 @@ using System.Threading;
 using System.Threading.Tasks;
 using ParkSpot.Web.Database;
 using Dapper;
-using Microsoft.Data.Sqlite;
+using MySql.Data.MySqlClient;
 using ParkSpot.Web.Repositories.Interfaces;
 
 namespace ParkSpot.Web.Repositories;
 
 public class DbRepository : IDbRepository
 {
-    private readonly SqliteConnection _connection;
+    private readonly MySqlConnection _connection;
 
-    public DbRepository(SqliteConnection connection)
+    public DbRepository(MySqlConnection connection)
     {
         _connection = connection;
     }
@@ -26,7 +26,7 @@ public class DbRepository : IDbRepository
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        return _connection.BeginTransaction(deferred: false);
+        return await _connection.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
     }
 
     public Task<int> RawSqlExecuteAsync(RawSqlCommand sql, CancellationToken cancellationToken, IDbTransaction? transaction = null)

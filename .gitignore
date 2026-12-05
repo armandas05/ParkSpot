@@ -8,3 +8,10 @@ TestResults/
 *.db
 *.db-*
 /.editorconfig
+
+.env
+.env.*
+!.env.example
+
+**/node_modules/
+src/ParkSpot.Web/wwwroot/react/

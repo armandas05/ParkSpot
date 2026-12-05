@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
+using MySql.Data.MySqlClient;
 
 namespace ParkSpot.Web.Middleware;
 
@@ -31,11 +31,11 @@ public class ExceptionHandlingMiddleware : IMiddleware
         {
             await WriteError(context, 400, "Netinkami užklausos duomenys.");
         }
-        catch (SqliteException exception) when (exception.SqliteExtendedErrorCode is 2067 or 1555)
+        catch (MySqlException exception) when (exception.Number == 1062)
         {
             await WriteError(context, 409, "Įrašas jau egzistuoja. Atnaujinkite duomenis ir bandykite dar kartą.");
         }
-        catch (SqliteException exception) when (exception.SqliteErrorCode is 5 or 6)
+        catch (MySqlException exception) when (exception.Number is 1205 or 1213)
         {
             await WriteError(context, 409, "Duomenų bazė užimta. Pakartokite veiksmą.");
         }

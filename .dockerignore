@@ -1,0 +1,16 @@
+.git
+.local
+.vs
+**/bin
+**/obj
+**/TestResults
+**/*.db
+**/*.db-*
+**/appsettings.Local.json
+.env
+.env.*
+README.md
+docs
+
+**/node_modules
+src/ParkSpot.Web/wwwroot/react
